@@ -2,187 +2,230 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>MPI Actor Sim GPU Visualizer</title>
+    <title>HPC SIM | Distributed Actor Framework</title>
     <style>
-        body { margin: 0; background: #0f172a; color: #f8fafc; font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
-        #canvas { width: 100%; height: 100%; display: block; }
-        .ui { position: absolute; top: 20px; left: 20px; background: rgba(30, 41, 59, 0.9); padding: 20px; border-radius: 8px; border: 1px solid #334155; }
-        h1 { margin: 0 0 10px 0; font-size: 1.2rem; color: #38bdf8; }
-        .controls { display: flex; flex-direction: column; gap: 10px; }
-        input[type="file"] { background: #334155; color: white; padding: 5px; border-radius: 4px; border: 1px solid #475569; }
-        .stats { margin-top: 15px; font-size: 0.9rem; color: #94a3b8; }
+        :root { --bg: #030712; --panel: #0f172a; --accent: #22d3ee; --text: #f8fafc; --muted: #64748b; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', 'Fira Code', monospace; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Dashboard Layout */
+        .top-bar { height: 60px; background: var(--panel); border-bottom: 1px solid #1e293b; display: flex; align-items: center; padding: 0 25px; justify-content: space-between; z-index: 100; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.4); }
+        .logo { color: var(--accent); font-weight: 800; letter-spacing: 0.1rem; font-size: 0.9rem; }
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Left Panel: Controls */
+        .sidebar { width: 340px; background: var(--panel); border-right: 1px solid #1e293b; display: flex; flex-direction: column; padding: 25px; gap: 30px; }
+        .panel-section { display: flex; flex-direction: column; gap: 12px; }
+        .section-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.15rem; font-weight: bold; }
+        
+        /* Right Panel: Technical Context */
+        .tech-sidebar { width: 320px; background: var(--panel); border-left: 1px solid #1e293b; padding: 25px; font-size: 0.8rem; line-height: 1.5; color: #cbd5e1; }
+        .code-snippet { background: #020617; padding: 12px; border-radius: 6px; border: 1px solid #1e293b; color: #94a3b8; font-size: 0.75rem; margin-top: 10px; }
+        .highlight { color: var(--accent); }
+
+        /* Middle: Simulation View */
+        .viewport { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020617; position: relative; padding: 20px; }
+        canvas { box-shadow: 0 0 50px rgba(34, 211, 238, 0.05); border: 1px solid #1e293b; max-width: 100%; max-height: 100%; }
+
+        /* UI Elements */
+        .custom-file-upload { display: inline-block; padding: 10px 15px; border: 1px solid var(--accent); border-radius: 4px; cursor: pointer; color: var(--accent); font-size: 0.75rem; transition: 0.2s; text-align: center; }
+        .custom-file-upload:hover { background: rgba(34, 211, 238, 0.1); }
+        input[type="file"] { display: none; }
+        
+        .slider-wrap { display: flex; align-items: center; gap: 15px; }
+        input[type="range"] { flex: 1; accent-color: var(--accent); }
+        .day-counter { font-size: 1.8rem; font-weight: 900; color: white; }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-card { background: #020617; padding: 12px; border: 1px solid #1e293b; border-radius: 6px; }
+        .stat-val { font-size: 1rem; color: #fff; font-weight: bold; }
+        .stat-label { font-size: 0.65rem; color: var(--muted); }
+
+        .partition-map { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+        .rank-box { width: 12px; height: 12px; border-radius: 2px; }
+
+        .overlay-label { position: absolute; bottom: 40px; left: 40px; background: rgba(15, 23, 42, 0.8); padding: 8px 15px; border-radius: 20px; border: 1px solid #334155; font-size: 0.7rem; pointer-events: none; }
     </style>
 </head>
 <body>
-    <canvas id="canvas"></canvas>
+    <div class="top-bar">
+        <div class="logo">SYSTEM_TOPOLOGY_MONITOR v3.0</div>
+        <div id="runtimeInfo" style="font-size: 0.75rem; color: var(--muted);">ARCHER2_READY | NO_TELEMETRY_LOADED</div>
+    </div>
     
-    <div class="ui">
-        <h1>GPU-Accelerated Grid Visualizer</h1>
-        <div class="controls">
-            <input type="file" id="fileInput" accept=".json">
-            <div id="playbackControls" style="display:none;">
-                <input type="range" id="daySlider" min="0" value="0" style="width: 100%;">
-                <div id="dayLabel">Day 0</div>
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="panel-section">
+                <label class="custom-file-upload">
+                    <input type="file" id="fileInput" accept=".json">
+                    LOAD HPC TELEMETRY (.JSON)
+                </label>
+            </div>
+
+            <div id="controls" style="display:none; flex-direction:column; gap:30px;">
+                <div class="panel-section">
+                    <div class="section-title">Timeline Control</div>
+                    <div class="day-counter" id="dayLabel">DAY 000</div>
+                    <div class="slider-wrap">
+                        <input type="range" id="daySlider" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">Core Population</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">PREY(A)</div>
+                            <div class="stat-val" style="color: #38bdf8;" id="preyCount">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">PRED(B)</div>
+                            <div class="stat-val" style="color: #ef4444;" id="predCount">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">MPI Rank Map</div>
+                    <div id="rankLegend" class="partition-map"></div>
+                    <div style="font-size: 0.65rem; color: var(--muted); margin-top: 10px;">
+                        Colors represent MPI domain decomposition across <span id="rankCount">?</span> ranks.
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="stats" id="stats">Load a telemetry file to begin</div>
+
+        <div class="viewport">
+            <canvas id="canvas"></canvas>
+            <div id="gpuInfo" class="overlay-label">RENDER_BACKEND: HTML5_CANVAS_2D | LATENCY: <span id="ms">0</span>ms</div>
+        </div>
+
+        <div class="tech-sidebar">
+            <div class="section-title" style="margin-bottom:15px;">Architectural Specs</div>
+            <p>This simulation employs a <span class="highlight">Distributed Actor Framework</span>. Unlike standard Eulerian grids, actors maintain state across cell boundaries.</p>
+            
+            <p><span class="highlight">Mechanism vs Policy:</span> The engine (Mechanism) handles MPI messaging and ghost-cell swaps, while the lifecycle (Policy) defines actor behavior.</p>
+
+            <div class="code-snippet">
+                // O(N) MPI_Reduce Sync<br>
+                MPI_Reduce(localP, globalP, size, MPI_INT, MPI_SUM, 0, comm);
+            </div>
+            
+            <p style="margin-top:20px;">The <span class="highlight">Spatial Gather</span> visualized here uses a synchronized domain reduction to reconstruct the global state for post-simulation analysis.</p>
+        </div>
     </div>
 
     <script>
         const canvas = document.getElementById('canvas');
-        const gl = canvas.getContext('webgl');
+        const ctx = canvas.getContext('2d', { alpha: false });
         const fileInput = document.getElementById('fileInput');
-        const playbackControls = document.getElementById('playbackControls');
         const daySlider = document.getElementById('daySlider');
         const dayLabel = document.getElementById('dayLabel');
-        const stats = document.getElementById('stats');
-
-        if (!gl) {
-            alert('WebGL not supported');
-        }
-
-        // Shaders
-        const vsSource = `
-            attribute vec2 aPosition;
-            attribute vec4 aColor;
-            varying vec4 vColor;
-            void main() {
-                gl_Position = vec4(aPosition, 0.0, 1.0);
-                vColor = aColor;
-            }
-        `;
-
-        const fsSource = `
-            precision mediump float;
-            varying vec4 vColor;
-            void main() {
-                gl_FragColor = vColor;
-            }
-        `;
-
-        function createShader(gl, type, source) {
-            const shader = gl.createShader(type);
-            gl.shaderSource(shader, source);
-            gl.compileShader(shader);
-            return shader;
-        }
-
-        const program = gl.createProgram();
-        gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vsSource));
-        gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
-        gl.linkProgram(program);
-        gl.useProgram(program);
-
-        const posAttr = gl.getAttribLocation(program, 'aPosition');
-        const colAttr = gl.getAttribLocation(program, 'aColor');
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        
-        gl.enableVertexAttribArray(posAttr);
-        gl.enableVertexAttribArray(colAttr);
-        gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 24, 0);
-        gl.vertexAttribPointer(colAttr, 4, gl.FLOAT, false, 24, 8);
 
         let simData = null;
+        const RANK_COLORS = ['#38bdf8', '#fbbf24', '#f472b6', '#a78bfa', '#4ade80', '#fb923c', '#94a3b8', '#e879f9'];
 
         fileInput.onchange = (e) => {
             const file = e.target.files[0];
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = (event) => {
-                simData = JSON.parse(event.target.result);
-                playbackControls.style.display = 'block';
-                daySlider.max = simData.days.length - 1;
-                renderDay(0);
+                try {
+                    simData = JSON.parse(event.target.result);
+                    document.getElementById('controls').style.display = 'flex';
+                    document.getElementById('runtimeInfo').innerText = `MPI_NODES: ${simData.numRanks || 1} | GRID: ${simData.gridSize}x${simData.gridSize}`;
+                    document.getElementById('rankCount').innerText = simData.numRanks || 1;
+                    
+                    // Build Rank Legend
+                    const legend = document.getElementById('rankLegend');
+                    legend.innerHTML = '';
+                    const ranks = simData.numRanks || 1;
+                    for(let i=0; i<ranks; i++) {
+                        const div = document.createElement('div');
+                        div.className = 'rank-box';
+                        div.style.background = RANK_COLORS[i % RANK_COLORS.length];
+                        legend.appendChild(div);
+                    }
+
+                    daySlider.max = simData.days.length - 1;
+                    renderDay(0);
+                } catch (err) { alert("Error loading telemetry."); }
             };
             reader.readAsText(file);
         };
 
-        daySlider.oninput = (e) => {
-            renderDay(parseInt(e.target.value));
-        };
+        daySlider.oninput = (e) => { renderDay(parseInt(e.target.value)); };
 
         function renderDay(dayIndex) {
+            const start = performance.now();
             if (!simData) return;
             const day = simData.days[dayIndex];
-            dayLabel.innerText = `Day ${dayIndex}`;
-
-            // Calculate totals for stats if not present (backwards compatibility)
-            let totalPrey = day.prey || 0;
-            let totalPred = day.predators || 0;
-            
-            // Map grid data
-            const gridMap = new Map();
-            if (day.grid) {
-                day.grid.forEach(cell => {
-                    if (cell) {
-                        gridMap.set(cell.idx, cell);
-                        if (!day.prey) totalPrey += cell.prey;
-                        if (!day.predators) totalPred += cell.pred;
-                    }
-                });
-            }
-
-            stats.innerText = `Grid Size: ${simData.gridSize}x${simData.gridSize} | Prey: ${totalPrey} | Predators: ${totalPred}`;
-
-            const vertices = [];
             const size = simData.gridSize;
-            const cellSize = 2.0 / size;
+            
+            dayLabel.innerText = "DAY " + dayIndex.toString().padStart(3, '0');
+            document.getElementById('preyCount').innerText = day.prey || 0;
+            document.getElementById('predCount').innerText = day.predators || 0;
+
+            const cw = canvas.width, ch = canvas.height;
+            const cellW = cw / size, cellH = ch / size;
+
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, cw, ch);
+
+            // High Performance Batch Render
+            const grid = new Map();
+            if (day.grid) day.grid.forEach(c => { if(c) grid.set(c.idx, c); });
+
+            // MPI Partition Visual
+            const numRanks = simData.numRanks || 1;
+            const partitionSize = Math.ceil(size / numRanks);
 
             for (let y = 0; y < size; y++) {
                 for (let x = 0; x < size; x++) {
                     const idx = y * size + x;
-                    const cell = gridMap.get(idx);
-                    
-                    const xPos = -1.0 + (x * cellSize);
-                    const yPos = 1.0 - (y * cellSize);
-                    
-                    // Default background
-                    let r = 0.08, g = 0.1, b = 0.15;
-                    
+                    const cell = grid.get(idx);
+                    const drawX = x * cellW, drawY = y * cellH;
+
+                    // Compute Rank (Simple 1D row-based decomposition example)
+                    const rankIdx = Math.floor(y / partitionSize);
+                    const rankColor = RANK_COLORS[rankIdx % RANK_COLORS.length];
+
+                    // Grid cell base
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(drawX, drawY, cellW - 1, cellH - 1);
+
                     if (cell) {
-                        // Blend color based on ratios
-                        // Prey = Greenish-Blue (#38bdf8), Predator = Reddish (#ef4444)
                         const total = cell.prey + cell.pred;
                         const preyRatio = cell.prey / total;
-                        const predRatio = cell.pred / total;
                         
-                        r = (preyRatio * 0.22) + (predRatio * 0.94);
-                        g = (preyRatio * 0.74) + (predRatio * 0.27);
-                        b = (preyRatio * 0.97) + (predRatio * 0.27);
-                        
-                        // Boost brightness for density
-                        const intensity = Math.min(1.0, 0.4 + (total / 50.0));
-                        r *= intensity;
-                        g *= intensity;
-                        b *= intensity;
+                        // Professional Glowing Markers
+                        if (cell.pred > 0) {
+                            ctx.fillStyle = '#ef4444';
+                            ctx.beginPath(); ctx.arc(drawX + cellW/2, drawY + cellH/2, (cellH/2) * 0.8, 0, Math.PI*2); ctx.fill();
+                        } else if (cell.prey > 0) {
+                            ctx.fillStyle = '#38bdf8';
+                            const pSize = Math.min(cellW, cellH) * 0.6;
+                            ctx.fillRect(drawX + (cellW-pSize)/2, drawY + (cellH-pSize)/2, pSize, pSize);
+                        }
                     }
 
-                    const addRect = (x, y, w, h, cr, cg, cb) => {
-                        vertices.push(x, y, cr, cg, cb, 1.0);
-                        vertices.push(x + w, y, cr, cg, cb, 1.0);
-                        vertices.push(x, y - h, cr, cg, cb, 1.0);
-                        vertices.push(x, y - h, cr, cg, cb, 1.0);
-                        vertices.push(x + w, y, cr, cg, cb, 1.0);
-                        vertices.push(x + w, y - h, cr, cg, cb, 1.0);
-                    };
-
-                    addRect(xPos, yPos, cellSize * 0.92, cellSize * 0.92, r, g, b);
+                    // Rank Border (Subtle)
+                    ctx.strokeStyle = rankColor;
+                    ctx.globalAlpha = 0.15;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(drawX, drawY, cellW, cellH);
+                    ctx.globalAlpha = 1.0;
                 }
             }
-
-            gl.clearColor(0.06, 0.09, 0.16, 1.0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
-            gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 6);
+            document.getElementById('ms').innerText = Math.round(performance.now() - start);
         }
 
-        window.onresize = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            gl.viewport(0, 0, canvas.width, canvas.height);
-            renderDay(daySlider.value);
-        };
-        window.onresize();
+        function resize() {
+            const side = Math.min(window.innerWidth - 700, window.innerHeight - 150);
+            canvas.width = side; canvas.height = side;
+            if(simData) renderDay(daySlider.value);
+        }
+        window.onresize = resize;
+        resize();
     </script>
 </body>
 </html>
