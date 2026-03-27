@@ -95,6 +95,12 @@ make
 
 ---
 
+## 🛠️ Getting Started & Deployment
+
+For detailed instructions on running the simulation locally (Windows/macOS), deploying to HPC clusters (ARCHER2/Cirrus), and hosting the visualizer on GitHub Pages, see the [Deployment Guide](docs/DEPLOYMENT.md).
+
+---
+
 ## 🎓 Academic History
 
 This project originated as a submission for the *Parallel Design Patterns* course at the University of Edinburgh (EPCC). It was refactored for the portfolio to demonstrate production-grade C/MPI engineering and distributed systems design.
