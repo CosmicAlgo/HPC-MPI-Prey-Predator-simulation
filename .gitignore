@@ -7,3 +7,16 @@ build/
 *.exe
 sim_telemetry.json
 predator_prey_sim
+# CMake & Visual Studio artifacts
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.dir/
+*.vcxproj*
+*.sln
+.vs/
+Debug/
+Release/
+x64/
+ZERO_CHECK.*
+ALL_BUILD.*
