@@ -1,0 +1,9 @@
+study_materials/
+.idea/
+.obsidian/
+cmake-build-debug/
+build/
+*.out
+*.exe
+sim_telemetry.json
+predator_prey_sim
