@@ -22,6 +22,7 @@ void pp_initialise_population(PredatorPreySimulation *sim, unsigned int seed);
 
 /* Movement and occupancy */
 void pp_rebuild_global_occupancy(PredatorPreySimulation *sim);
+void pp_sync_detailed_occupancy(PredatorPreySimulation *sim);
 void pp_enforce_local_capacity(PredatorPreySimulation *sim);
 void pp_move_and_migrate(PredatorPreySimulation *sim);
 
@@ -34,6 +35,6 @@ void pp_apply_prey_reproduction(PredatorPreySimulation *sim);
 void pp_count_global_species(const PredatorPreySimulation *sim, int *globalPrey, int *globalPredators);
 
 /* Telemetry export for visualization */
-void pp_export_telemetry(PredatorPreySimulation *sim, int day, FILE *fp);
+void pp_export_telemetry(PredatorPreySimulation *sim, int day, int globalPrey, int globalPredators, FILE *fp);
 
 #endif

@@ -61,11 +61,13 @@ void pp_free(PredatorPreySimulation *sim) {
     memset(sim, 0, sizeof(*sim));
 }
 
-void pp_export_telemetry(PredatorPreySimulation *sim, int day, FILE *fp) {
+void pp_export_telemetry(PredatorPreySimulation *sim, int day, int globalPrey, int globalPredators, FILE *fp) {
     if (sim->runtime.rank != 0 || !fp) return;
 
     fprintf(fp, "    {\n");
     fprintf(fp, "      \"day\": %d,\n", day);
+    fprintf(fp, "      \"prey\": %d,\n", globalPrey);
+    fprintf(fp, "      \"predators\": %d,\n", globalPredators);
     fprintf(fp, "      \"grid\": [\n");
 
     int totalCells = sim->cfg.gridSize * sim->cfg.gridSize;
@@ -114,7 +116,7 @@ void pp_run(PredatorPreySimulation *sim) {
         pp_sync_detailed_occupancy(sim);
 
         if (sim->runtime.rank == 0 && telemetryFp) {
-            pp_export_telemetry(sim, day, telemetryFp);
+            pp_export_telemetry(sim, day, globalPrey, globalPred, telemetryFp);
         }
 
         /* If both species are extinct, broadcast to all ranks and stop. */
