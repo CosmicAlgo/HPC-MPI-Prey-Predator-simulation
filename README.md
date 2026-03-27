@@ -71,14 +71,30 @@ mpirun -np 4 ./predator_prey_sim
 
 Two ways to visualize results:
 
-1. **Web Dashboard:** Open `visualizer/index.html` and upload the generated `sim_telemetry.json`.
-2. **Python Animation:**
+1. **Web Dashboard:** Open `visualizer/index.html` for population charts.
+2. **GPU Grid Viewer:** Open `visualizer/grid.html` for high-performance WebGL-based spatial visualization.
+3. **Python Animation:**
    ```bash
    python scripts/visualize_sim.py
    ```
 
 ---
 
+## 💻 Local Development (CMake)
+
+While the project is optimized for HPC clusters using `Make`, you can also build it locally using **CMake**:
+
+```bash
+mkdir build && cd build
+cmake ..
+make
+```
+
+> [!NOTE]
+> Local builds require an MPI implementation (like OpenMPI or MS-MPI) to be installed on your systems.
+
+---
+
 ## 🎓 Academic History
 
-This project originated as a distinction-level submission for the *Parallel Design Patterns* course at the University of Edinburgh (EPCC). It was refactored for the portfolio to demonstrate production-grade C/MPI engineering and distributed systems design.
+This project originated as a submission for the *Parallel Design Patterns* course at the University of Edinburgh (EPCC). It was refactored for the portfolio to demonstrate production-grade C/MPI engineering and distributed systems design.

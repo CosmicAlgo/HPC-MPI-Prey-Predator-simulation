@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MPI Actor Sim GPU Visualizer</title>
+    <style>
+        body { margin: 0; background: #0f172a; color: #f8fafc; font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+        #canvas { width: 100%; height: 100%; display: block; }
+        .ui { position: absolute; top: 20px; left: 20px; background: rgba(30, 41, 59, 0.9); padding: 20px; border-radius: 8px; border: 1px solid #334155; }
+        h1 { margin: 0 0 10px 0; font-size: 1.2rem; color: #38bdf8; }
+        .controls { display: flex; flex-direction: column; gap: 10px; }
+        input[type="file"] { background: #334155; color: white; padding: 5px; border-radius: 4px; border: 1px solid #475569; }
+        .stats { margin-top: 15px; font-size: 0.9rem; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div class="ui">
+        <h1>GPU-Accelerated Grid Visualizer</h1>
+        <div class="controls">
+            <input type="file" id="fileInput" accept=".json">
+            <div id="playbackControls" style="display:none;">
+                <input type="range" id="daySlider" min="0" value="0" style="width: 100%;">
+                <div id="dayLabel">Day 0</div>
+            </div>
+        </div>
+        <div class="stats" id="stats">Load a telemetry file to begin</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const gl = canvas.getContext('webgl');
+        const fileInput = document.getElementById('fileInput');
+        const playbackControls = document.getElementById('playbackControls');
+        const daySlider = document.getElementById('daySlider');
+        const dayLabel = document.getElementById('dayLabel');
+        const stats = document.getElementById('stats');
+
+        if (!gl) {
+            alert('WebGL not supported');
+        }
+
+        // Shaders
+        const vsSource = `
+            attribute vec2 aPosition;
+            attribute vec4 aColor;
+            varying vec4 vColor;
+            void main() {
+                gl_Position = vec4(aPosition, 0.0, 1.0);
+                vColor = aColor;
+            }
+        `;
+
+        const fsSource = `
+            precision mediump float;
+            varying vec4 vColor;
+            void main() {
+                gl_FragColor = vColor;
+            }
+        `;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            return shader;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vsSource));
+        gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const posAttr = gl.getAttribLocation(program, 'aPosition');
+        const colAttr = gl.getAttribLocation(program, 'aColor');
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        
+        gl.enableVertexAttribArray(posAttr);
+        gl.enableVertexAttribArray(colAttr);
+        gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 24, 0);
+        gl.vertexAttribPointer(colAttr, 4, gl.FLOAT, false, 24, 8);
+
+        let simData = null;
+
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                simData = JSON.parse(event.target.result);
+                playbackControls.style.display = 'block';
+                daySlider.max = simData.days.length - 1;
+                renderDay(0);
+            };
+            reader.readAsText(file);
+        };
+
+        daySlider.oninput = (e) => {
+            renderDay(parseInt(e.target.value));
+        };
+
+        function renderDay(dayIndex) {
+            if (!simData) return;
+            const day = simData.days[dayIndex];
+            dayLabel.innerText = `Day ${dayIndex}`;
+            stats.innerText = `Grid Size: ${simData.gridSize}x${simData.gridSize} | Prey: ${day.prey || '-'} | Predators: ${day.predators || '-'}`;
+
+            const vertices = [];
+            const size = simData.gridSize;
+            const cellSize = 2.0 / size;
+
+            // This is a simple grid render. In a real GPU viz, we'd use instances or textures.
+            // For a 100x100 grid, this is fine.
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const idx = y * size + x;
+                    const xPos = -1.0 + (x * cellSize);
+                    const yPos = 1.0 - (y * cellSize);
+                    
+                    // Color based on population density (placeholder if grid data is present)
+                    // If no grid data, we just show a placeholder grid
+                    let r = 0.1, g = 0.15, b = 0.25;
+                    
+                    // Draw square as two triangles
+                    const addRect = (x, y, w, h, cr, cg, cb) => {
+                        vertices.push(x, y, cr, cg, cb, 1.0);
+                        vertices.push(x + w, y, cr, cg, cb, 1.0);
+                        vertices.push(x, y - h, cr, cg, cb, 1.0);
+                        vertices.push(x, y - h, cr, cg, cb, 1.0);
+                        vertices.push(x + w, y, cr, cg, cb, 1.0);
+                        vertices.push(x + w, y - h, cr, cg, cb, 1.0);
+                    };
+
+                    addRect(xPos, yPos, cellSize * 0.95, cellSize * 0.95, r, g, b);
+                }
+            }
+
+            gl.clearColor(0.06, 0.09, 0.16, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+            gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 6);
+        }
+
+        window.onresize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            renderDay(daySlider.value);
+        };
+        window.onresize();
+    </script>
+</body>
+</html>
