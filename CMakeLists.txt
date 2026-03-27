@@ -4,6 +4,10 @@ project(mpi-actor-sim C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_definitions(-D_CRT_SECURE_NO_WARNINGS)
+endif()
+
 # Find MPI
 find_package(MPI REQUIRED)
 

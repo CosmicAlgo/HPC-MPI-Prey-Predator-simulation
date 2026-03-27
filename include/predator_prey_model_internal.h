@@ -8,6 +8,7 @@
 #ifndef PREDATOR_PREY_MODEL_INTERNAL_H
 #define PREDATOR_PREY_MODEL_INTERNAL_H
 
+#include <stdio.h>
 #include "predator_prey_model.h"
 
 /* Shared utility functions */
