@@ -32,6 +32,29 @@ void pp_rebuild_global_occupancy(PredatorPreySimulation *sim) {
   free(localOcc);
 }
 
+/* Gather separate Prey and Predator counts per cell across all ranks.
+   This is used specifically for the spatial telemetry export. */
+void pp_sync_detailed_occupancy(PredatorPreySimulation *sim) {
+    int totalCells = sim->cfg.gridSize * sim->cfg.gridSize;
+    int *localPrey = (int *)calloc((size_t)totalCells, sizeof(int));
+    int *localPred = (int *)calloc((size_t)totalCells, sizeof(int));
+
+    for (int i = 0; i < sim->runtime.localActors.size; i++) {
+        Actor *a = &sim->runtime.localActors.data[i];
+        if (!a->alive) continue;
+        int idx = pp_index_for(sim, a->x, a->y);
+        if (a->kind == ACTOR_PREY) localPrey[idx]++;
+        else localPred[idx]++;
+    }
+
+    /* Sum everything to rank 0 for the telemetry dump */
+    MPI_Reduce(localPrey, sim->localPreyCounts, totalCells, MPI_INT, MPI_SUM, 0, sim->runtime.comm);
+    MPI_Reduce(localPred, sim->localPredCounts, totalCells, MPI_INT, MPI_SUM, 0, sim->runtime.comm);
+
+    free(localPrey);
+    free(localPred);
+}
+
 /* If a cell has more actors than maxPerCell allows, kill the extras.
    Walk the actor list backwards so the most recently added actors
    are removed first, which roughly matches the serial behaviour of

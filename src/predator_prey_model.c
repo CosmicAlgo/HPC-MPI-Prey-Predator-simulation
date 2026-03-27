@@ -94,7 +94,8 @@ void pp_run(PredatorPreySimulation *sim) {
         printf("Day,Prey,Predators\n");
         telemetryFp = fopen("sim_telemetry.json", "w");
         if (telemetryFp) {
-            fprintf(telemetryFp, "{\n  \"gridSize\": %d,\n  \"days\": [\n", sim->cfg.gridSize);
+            fprintf(telemetryFp, "{\n  \"gridSize\": %d,\n  \"numRanks\": %d,\n  \"days\": [\n", 
+                    sim->cfg.gridSize, sim->runtime.worldSize);
         }
     }
 
