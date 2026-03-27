@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI Actor Sim Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, oxygen, ubuntu, cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            margin: 0;
+        }
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        h1 { margin-top: 0; color: #38bdf8; font-weight: 800; }
+        .controls {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        input[type="file"] {
+            background: #334155;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #475569;
+            color: white;
+            cursor: pointer;
+        }
+        #simulationChart {
+            background: #0f172a;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+        .description {
+            margin-top: 2rem;
+            line-height: 1.6;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Distributed Actor Simulation</h1>
+        <p>Telemetry Visualizer Dashboard</p>
+
+        <div class="controls">
+            <label for="fileInput">Load sim_telemetry.json:</label>
+            <input type="file" id="fileInput" accept=".json">
+        </div>
+
+        <canvas id="simulationChart"></canvas>
+
+        <div class="description">
+            <h3>About the Simulation</h3>
+            <p>This dashboard visualizes population dynamics from an MPI-parallelized Lotka-Volterra cellular automaton. Small oscillations are expected as the discrete spatial environment interacts with the stochastic movement rules.</p>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('simulationChart').getContext('2d');
+        let chart;
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = JSON.parse(e.target.result);
+                updateChart(data);
+            };
+            reader.readAsText(file);
+        });
+
+        function updateChart(simData) {
+            const labels = simData.days.map(d => `Day ${d.day}`);
+            const preyData = simData.days.map(d => d.prey);
+            const predData = simData.days.map(d => d.predators);
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Prey',
+                            data: preyData,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Predators',
+                            data: predData,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#f8fafc' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
