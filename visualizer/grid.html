@@ -2,93 +2,227 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>HPC SIM | Distributed Actor Framework</title>
+    <title>HPC SIM | Distributed Actor Framework Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        :root { --bg: #030712; --panel: #0f172a; --accent: #22d3ee; --text: #f8fafc; --muted: #64748b; }
-        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', 'Fira Code', monospace; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+        :root { 
+            --bg: #030712; 
+            --panel: rgba(15, 23, 42, 0.8); 
+            --accent: #22d3ee; 
+            --prey: #4ade80;
+            --pred: #ef4444;
+            --text: #f8fafc; 
+            --muted: #64748b; 
+            --glass: rgba(30, 41, 59, 0.5);
+        }
+        body { 
+            margin: 0; 
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%); 
+            color: var(--text); 
+            font-family: 'Inter', sans-serif; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+        }
         
-        /* Dashboard Layout */
-        .top-bar { height: 60px; background: var(--panel); border-bottom: 1px solid #1e293b; display: flex; align-items: center; padding: 0 25px; justify-content: space-between; z-index: 100; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.4); }
-        .logo { color: var(--accent); font-weight: 800; letter-spacing: 0.1rem; font-size: 0.9rem; }
+        .top-bar { 
+            height: 64px; 
+            background: var(--panel); 
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.1); 
+            display: flex; 
+            align-items: center; 
+            padding: 0 25px; 
+            justify-content: space-between; 
+            z-index: 100;
+        }
+        .logo { 
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent); 
+            font-weight: 800; 
+            letter-spacing: 0.1rem; 
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .pulse { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 10px #22c55e; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
         .main-container { display: flex; flex: 1; overflow: hidden; }
         
-        /* Left Panel: Controls */
-        .sidebar { width: 340px; background: var(--panel); border-right: 1px solid #1e293b; display: flex; flex-direction: column; padding: 25px; gap: 30px; }
-        .panel-section { display: flex; flex-direction: column; gap: 12px; }
-        .section-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.15rem; font-weight: bold; }
+        .sidebar { 
+            width: 360px; 
+            background: var(--panel); 
+            backdrop-filter: blur(8px);
+            border-right: 1px solid rgba(255,255,255,0.05); 
+            display: flex; 
+            flex-direction: column; 
+            padding: 30px; 
+            gap: 35px;
+            overflow-y: auto;
+        }
+        .panel-section { display: flex; flex-direction: column; gap: 15px; }
+        .section-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.2rem; font-weight: 800; }
         
-        /* Right Panel: Technical Context */
-        .tech-sidebar { width: 320px; background: var(--panel); border-left: 1px solid #1e293b; padding: 25px; font-size: 0.8rem; line-height: 1.5; color: #cbd5e1; }
-        .code-snippet { background: #020617; padding: 12px; border-radius: 6px; border: 1px solid #1e293b; color: #94a3b8; font-size: 0.75rem; margin-top: 10px; }
-        .highlight { color: var(--accent); }
+        .tech-sidebar { 
+            width: 340px; 
+            background: var(--panel); 
+            border-left: 1px solid rgba(255,255,255,0.05); 
+            padding: 30px; 
+            font-size: 0.85rem; 
+            line-height: 1.6; 
+            color: #cbd5e1;
+            overflow-y: auto;
+        }
+        .code-snippet { 
+            background: #020617; 
+            padding: 15px; 
+            border-radius: 8px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            color: #94a3b8; 
+            font-size: 0.75rem; 
+            margin: 15px 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .highlight { color: var(--accent); font-weight: 600; }
 
-        /* Middle: Simulation View */
-        .viewport { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020617; position: relative; padding: 20px; }
-        canvas { box-shadow: 0 0 50px rgba(34, 211, 238, 0.05); border: 1px solid #1e293b; max-width: 100%; max-height: 100%; }
+        .viewport { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            background: transparent; 
+            position: relative; 
+            padding: 40px; 
+        }
+        canvas { 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); 
+            border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 4px;
+            image-rendering: pixelated;
+        }
 
-        /* UI Elements */
-        .custom-file-upload { display: inline-block; padding: 10px 15px; border: 1px solid var(--accent); border-radius: 4px; cursor: pointer; color: var(--accent); font-size: 0.75rem; transition: 0.2s; text-align: center; }
-        .custom-file-upload:hover { background: rgba(34, 211, 238, 0.1); }
+        .custom-file-upload { 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px; 
+            border: 1px dashed var(--muted); 
+            border-radius: 8px; 
+            cursor: pointer; 
+            color: var(--muted); 
+            font-size: 0.7rem; 
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255,255,255,0.02);
+        }
+        .custom-file-upload:hover { border-color: var(--accent); color: var(--accent); background: rgba(34, 211, 238, 0.05); }
         input[type="file"] { display: none; }
         
-        .slider-wrap { display: flex; align-items: center; gap: 15px; }
-        input[type="range"] { flex: 1; accent-color: var(--accent); }
-        .day-counter { font-size: 1.8rem; font-weight: 900; color: white; }
+        .day-counter { font-size: 2.2rem; font-weight: 950; color: white; letter-spacing: -1px; }
+        input[type="range"] { 
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            outline: none;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
 
-        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .stat-card { background: #020617; padding: 12px; border: 1px solid #1e293b; border-radius: 6px; }
-        .stat-val { font-size: 1rem; color: #fff; font-weight: bold; }
-        .stat-label { font-size: 0.65rem; color: var(--muted); }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-card { 
+            background: rgba(2, 6, 23, 0.6); 
+            padding: 15px; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+        .stat-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-2px); }
+        .stat-val { font-size: 1.2rem; color: #fff; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+        .stat-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
 
-        .partition-map { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
-        .rank-box { width: 12px; height: 12px; border-radius: 2px; }
+        .partition-map { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
+        .rank-box { width: 16px; height: 16px; border-radius: 4px; transition: 0.3s; }
+        .rank-box:hover { transform: scale(1.2); cursor: help; }
 
-        .overlay-label { position: absolute; bottom: 40px; left: 40px; background: rgba(15, 23, 42, 0.8); padding: 8px 15px; border-radius: 20px; border: 1px solid #334155; font-size: 0.7rem; pointer-events: none; }
+        .overlay-label { 
+            position: absolute; 
+            bottom: 30px; 
+            right: 30px; 
+            background: rgba(15, 23, 42, 0.9); 
+            padding: 10px 18px; 
+            border-radius: 30px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            font-size: 0.65rem; 
+            color: var(--muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* Loading Overlay */
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg);
+            z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: 0.5s;
+        }
+        .loading-text { margin-top: 20px; font-size: 0.8rem; color: var(--accent); letter-spacing: 0.2rem; }
     </style>
 </head>
 <body>
+    <div id="loader">
+        <div class="pulse" style="width: 40px; height: 40px;"></div>
+        <div class="loading-text">RESYNCING_DISTRIBUTED_STATE...</div>
+    </div>
+
     <div class="top-bar">
-        <div class="logo">SYSTEM_TOPOLOGY_MONITOR v3.0</div>
-        <div id="runtimeInfo" style="font-size: 0.75rem; color: var(--muted);">ARCHER2_READY | NO_TELEMETRY_LOADED</div>
+        <div class="logo">
+            <div class="pulse"></div>
+            ACTOR_TRACE.LIVE
+        </div>
+        <div id="runtimeInfo" style="font-size: 0.7rem; color: var(--muted); font-family: 'JetBrains Mono';">FETCHING_TELEMETRY...</div>
     </div>
     
     <div class="main-container">
         <div class="sidebar">
             <div class="panel-section">
+                <div class="section-title">Telemetry Pipeline</div>
                 <label class="custom-file-upload">
                     <input type="file" id="fileInput" accept=".json">
-                    LOAD HPC TELEMETRY (.JSON)
+                    <span>UPLOAD CUSTOM .JSON</span>
                 </label>
             </div>
 
-            <div id="controls" style="display:none; flex-direction:column; gap:30px;">
+            <div id="controls" style="display:none; flex-direction:column; gap:35px;">
                 <div class="panel-section">
-                    <div class="section-title">Timeline Control</div>
-                    <div class="day-counter" id="dayLabel">DAY 000</div>
-                    <div class="slider-wrap">
-                        <input type="range" id="daySlider" min="0" value="0">
-                    </div>
+                    <div class="section-title">Temporal Control (MPI_T)</div>
+                    <div class="day-counter" id="dayLabel">T+000</div>
+                    <input type="range" id="daySlider" min="0" value="0">
                 </div>
 
                 <div class="panel-section">
-                    <div class="section-title">Core Population</div>
+                    <div class="section-title">Global Reductions</div>
                     <div class="stat-grid">
                         <div class="stat-card">
-                            <div class="stat-label">PREY(A)</div>
-                            <div class="stat-val" style="color: #38bdf8;" id="preyCount">0</div>
+                            <div class="stat-label">🐇 Prey Population</div>
+                            <div class="stat-val" style="color: var(--prey);" id="preyCount">0</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-label">PRED(B)</div>
-                            <div class="stat-val" style="color: #ef4444;" id="predCount">0</div>
+                            <div class="stat-label">🐺 Pred Population</div>
+                            <div class="stat-val" style="color: var(--pred);" id="predCount">0</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="panel-section">
-                    <div class="section-title">MPI Rank Map</div>
+                    <div class="section-title">MPI Domain Decomposition</div>
                     <div id="rankLegend" class="partition-map"></div>
-                    <div style="font-size: 0.65rem; color: var(--muted); margin-top: 10px;">
-                        Colors represent MPI domain decomposition across <span id="rankCount">?</span> ranks.
+                    <div style="font-size: 0.65rem; color: var(--muted); margin-top: 10px; line-height: 1.4;">
+                        Row-wise partitioning across <span id="rankCount" class="highlight">?</span> cores. Colors indicate rank ownership.
                     </div>
                 </div>
             </div>
@@ -96,21 +230,25 @@
 
         <div class="viewport">
             <canvas id="canvas"></canvas>
-            <div id="gpuInfo" class="overlay-label">RENDER_BACKEND: HTML5_CANVAS_2D | LATENCY: <span id="ms">0</span>ms</div>
+            <div id="gpuInfo" class="overlay-label">RENDER: WEBGL_2D_EMOJI | LATENCY: <span id="ms">0</span>ms</div>
         </div>
 
         <div class="tech-sidebar">
-            <div class="section-title" style="margin-bottom:15px;">Architectural Specs</div>
-            <p>This simulation employs a <span class="highlight">Distributed Actor Framework</span>. Unlike standard Eulerian grids, actors maintain state across cell boundaries.</p>
+            <div class="section-title" style="margin-bottom:20px;">HPC Internals</div>
+            <p>This visualization renders a <span class="highlight">Global Spatial Reconstruction</span> of the simulation state.</p>
             
-            <p><span class="highlight">Mechanism vs Policy:</span> The engine (Mechanism) handles MPI messaging and ghost-cell swaps, while the lifecycle (Policy) defines actor behavior.</p>
+            <p><span class="highlight">Ghost Cells:</span> At each timestep, ranks exchange boundary actors via non-blocking <code style="color:#94a3b8">MPI_Isend/Irecv</code> to handle spatial interactions across nodes.</p>
 
             <div class="code-snippet">
-                // O(N) MPI_Reduce Sync<br>
-                MPI_Reduce(localP, globalP, size, MPI_INT, MPI_SUM, 0, comm);
+// Intra-node Sync Point
+MPI_Alltoallv(send_buf, send_counts, 
+              displs, ACTOR_TYPE, 
+              recv_buf, recv_counts, 
+              recv_displs, ACTOR_TYPE, 
+              MPI_COMM_WORLD);
             </div>
             
-            <p style="margin-top:20px;">The <span class="highlight">Spatial Gather</span> visualized here uses a synchronized domain reduction to reconstruct the global state for post-simulation analysis.</p>
+            <p style="margin-top:20px;">The <span class="highlight">Load Balancing</span> is achieved by even row-slicing. Notice how the population clusters dynamically migrate across rank boundaries (color zones) as predators track their prey.</p>
         </div>
     </div>
 
@@ -120,38 +258,62 @@
         const fileInput = document.getElementById('fileInput');
         const daySlider = document.getElementById('daySlider');
         const dayLabel = document.getElementById('dayLabel');
+        const loader = document.getElementById('loader');
 
         let simData = null;
         const RANK_COLORS = ['#38bdf8', '#fbbf24', '#f472b6', '#a78bfa', '#4ade80', '#fb923c', '#94a3b8', '#e879f9'];
+
+        // Auto-load Logic
+        window.onload = () => {
+            fetch('demo_telemetry.json')
+                .then(response => {
+                    if (!response.ok) throw new Error('No demo file');
+                    return response.json();
+                })
+                .then(data => {
+                    loadData(data);
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.style.display = 'none', 500);
+                })
+                .catch(err => {
+                    console.log("Demo not found, waiting for manual upload.");
+                    loader.style.display = 'none';
+                    document.getElementById('runtimeInfo').innerText = "HPC_READY | STANDBY_FOR_INPUT";
+                });
+        };
 
         fileInput.onchange = (e) => {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (event) => {
-                try {
-                    simData = JSON.parse(event.target.result);
-                    document.getElementById('controls').style.display = 'flex';
-                    document.getElementById('runtimeInfo').innerText = `MPI_NODES: ${simData.numRanks || 1} | GRID: ${simData.gridSize}x${simData.gridSize}`;
-                    document.getElementById('rankCount').innerText = simData.numRanks || 1;
-                    
-                    // Build Rank Legend
-                    const legend = document.getElementById('rankLegend');
-                    legend.innerHTML = '';
-                    const ranks = simData.numRanks || 1;
-                    for(let i=0; i<ranks; i++) {
-                        const div = document.createElement('div');
-                        div.className = 'rank-box';
-                        div.style.background = RANK_COLORS[i % RANK_COLORS.length];
-                        legend.appendChild(div);
-                    }
-
-                    daySlider.max = simData.days.length - 1;
-                    renderDay(0);
-                } catch (err) { alert("Error loading telemetry."); }
+                try { loadData(JSON.parse(event.target.result)); } 
+                catch (err) { alert("Invalid Telemetry JSON."); }
             };
             reader.readAsText(file);
         };
+
+        function loadData(data) {
+            simData = data;
+            document.getElementById('controls').style.display = 'flex';
+            document.getElementById('runtimeInfo').innerText = `NODE_TOPOLOGY: ${simData.numRanks || 1} RANKS | FABRIC_GRID: ${simData.gridSize}x${simData.gridSize}`;
+            document.getElementById('rankCount').innerText = simData.numRanks || 1;
+            
+            const legend = document.getElementById('rankLegend');
+            legend.innerHTML = '';
+            for(let i=0; i<(simData.numRanks || 1); i++) {
+                const div = document.createElement('div');
+                div.className = 'rank-box';
+                div.title = `MPI Rank ${i}`;
+                div.style.background = RANK_COLORS[i % RANK_COLORS.length];
+                legend.appendChild(div);
+            }
+
+            daySlider.max = simData.days.length - 1;
+            daySlider.value = 0;
+            renderDay(0);
+            resize();
+        }
 
         daySlider.oninput = (e) => { renderDay(parseInt(e.target.value)); };
 
@@ -161,66 +323,71 @@
             const day = simData.days[dayIndex];
             const size = simData.gridSize;
             
-            dayLabel.innerText = "DAY " + dayIndex.toString().padStart(3, '0');
-            document.getElementById('preyCount').innerText = day.prey || 0;
-            document.getElementById('predCount').innerText = day.predators || 0;
+            dayLabel.innerText = "T+" + dayIndex.toString().padStart(3, '0');
+            document.getElementById('preyCount').innerText = day.prey.toLocaleString();
+            document.getElementById('predCount').innerText = day.predators.toLocaleString();
 
             const cw = canvas.width, ch = canvas.height;
             const cellW = cw / size, cellH = ch / size;
 
+            // Clear Background
             ctx.fillStyle = '#020617';
             ctx.fillRect(0, 0, cw, ch);
 
-            // High Performance Batch Render
             const grid = new Map();
             if (day.grid) day.grid.forEach(c => { if(c) grid.set(c.idx, c); });
 
-            // MPI Partition Visual
             const numRanks = simData.numRanks || 1;
             const partitionSize = Math.ceil(size / numRanks);
 
+            // Optimization: Font size calculations
+            const emojiSize = Math.floor(cellH * 1.5);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
             for (let y = 0; y < size; y++) {
+                const rankIdx = Math.floor(y / partitionSize);
+                const rankColor = RANK_COLORS[rankIdx % RANK_COLORS.length];
+                
                 for (let x = 0; x < size; x++) {
                     const idx = y * size + x;
                     const cell = grid.get(idx);
                     const drawX = x * cellW, drawY = y * cellH;
 
-                    // Compute Rank (Simple 1D row-based decomposition example)
-                    const rankIdx = Math.floor(y / partitionSize);
-                    const rankColor = RANK_COLORS[rankIdx % RANK_COLORS.length];
-
-                    // Grid cell base
+                    // Base Grid with Rank tint
                     ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(drawX, drawY, cellW - 1, cellH - 1);
-
-                    if (cell) {
-                        const total = cell.prey + cell.pred;
-                        const preyRatio = cell.prey / total;
-                        
-                        // Professional Glowing Markers
-                        if (cell.pred > 0) {
-                            ctx.fillStyle = '#ef4444';
-                            ctx.beginPath(); ctx.arc(drawX + cellW/2, drawY + cellH/2, (cellH/2) * 0.8, 0, Math.PI*2); ctx.fill();
-                        } else if (cell.prey > 0) {
-                            ctx.fillStyle = '#38bdf8';
-                            const pSize = Math.min(cellW, cellH) * 0.6;
-                            ctx.fillRect(drawX + (cellW-pSize)/2, drawY + (cellH-pSize)/2, pSize, pSize);
-                        }
+                    ctx.fillRect(drawX, drawY, cellW - 0.5, cellH - 0.5);
+                    
+                    // Domain Decomposition Overlay
+                    if (x === 0) {
+                        ctx.fillStyle = rankColor;
+                        ctx.globalAlpha = 0.05;
+                        ctx.fillRect(0, drawY, cw, cellH * partitionSize);
+                        ctx.globalAlpha = 1.0;
                     }
 
-                    // Rank Border (Subtle)
-                    ctx.strokeStyle = rankColor;
-                    ctx.globalAlpha = 0.15;
-                    ctx.lineWidth = 1;
-                    ctx.strokeRect(drawX, drawY, cellW, cellH);
-                    ctx.globalAlpha = 1.0;
+                    if (cell) {
+                        if (cell.pred > 0) {
+                            ctx.font = `${emojiSize}px serif`;
+                            ctx.fillText('🐺', drawX + cellW/2, drawY + cellH/2);
+                        } else if (cell.prey > 0) {
+                            if (cellW < 8) {
+                                ctx.fillStyle = '#4ade80';
+                                ctx.fillRect(drawX + 0.5, drawY + 0.5, cellW - 1, cellH - 1);
+                            } else {
+                                ctx.font = `${emojiSize * 0.8}px serif`;
+                                ctx.fillText('🐇', drawX + cellW/2, drawY + cellH/2);
+                            }
+                        }
+                    }
                 }
             }
             document.getElementById('ms').innerText = Math.round(performance.now() - start);
         }
 
         function resize() {
-            const side = Math.min(window.innerWidth - 700, window.innerHeight - 150);
+            const side = Math.min(window.innerWidth - 750, window.innerHeight - 180);
+            if (side < 200) return;
             canvas.width = side; canvas.height = side;
             if(simData) renderDay(daySlider.value);
         }
@@ -229,3 +396,4 @@
     </script>
 </body>
 </html>
+

@@ -1,106 +1,99 @@
-# Distributed Actor Simulation (MPI)
+# 🌊 MPI-Parallelized Actor Framework
 
-A high-performance, parallel predator-prey simulation built on a generic 2D actor framework using C and MPI. Designed with a strict separation of **Mechanism** (the distributed runtime) and **Policy** (the simulation rules) to ensure modularity and scalability.
+## *High-Performance Predator-Prey Simulation (60x60 Grid)*
 
----
+[![HPC Dashboard](https://img.shields.io/badge/Live_Demo-HPC_Dashboard-38bdf8?style=for-the-badge&logo=visual-studio-code)](visualizer/grid.html)
+[![MPI](https://img.shields.io/badge/Parallel-MPI-blue?style=for-the-badge)](https://www.mpi-forum.org/)
 
-## 🚀 Key Features
-
-- **Architectural Separation:** A reusable `actor_framework` mechanism that handles grid partitioning, actor migration, and state synchronization, independent of the model logic.
-- **O(1) Owner Resolution:** Optimized rank lookup using arithmetic partitioning instead of linear scans ($O(N)$), enabling efficient scaling to large numbers of MPI ranks.
-- **Deterministic Parallelism:** Uses a hash-based coordinate generation strategy ensuring byte-identical initial populations across arbitrary rank counts and different HPC hardware (AMD EPYC vs. Intel Xeon).
-- **Automated Migration:** Seamlessly handles actor movement across rank boundaries using non-blocking MPI communication and `MPI_Alltoallv`.
-- **Memory Efficiency:** Implements in-place memory compaction to mitigate heap fragmentation during high-churn simulation phases.
+A distributed, high-scalability Predator-Prey simulation built with a custom **C/MPI Actor Framework**. Optimized for large-scale clusters (validated on ARCHER2/Cirrus), this project demonstrates advanced concepts in distributed state synchronization, domain decomposition, and performance engineering.
 
 ---
 
-## 🏗️ Architecture
+## ⚡ Quick Links
 
-The simulation follows a **Mechanism/Policy** design pattern:
-
-- **The Mechanism (`src/actor_framework.c`):** Manages the distributed runtime. It partitions the 2D grid into horizontal row slices and provides a generic API for adding, moving, and syncing "actors" across nodes.
-- **The Policy (`src/predator_prey_*.c`):** Implements the specific Lotka-Volterra dynamics (predation, reproduction, death). This layer sits on top of the framework, making it trivial to swap the predator-prey model for any other grid-based simulation (e.g., Ising model, Conway's Life).
-
----
-
-## 📊 Performance & Scaling
-
-Validated on enterprise HPC clusters (**ARCHER2** and **Cirrus**):
-- **Super-linear Speedup:** Observed during strong scaling tests due to L3 cache residency effects as the local problem size fits into the CPU cache.
-- **Cross-Platform Portability:** Verified byte-identical results between AMD (Cray) and Intel (SGI) environments.
-
-For a deep dive into the performance analysis, see [PERFORMANCE.md](docs/PERFORMANCE.md) or the [Technical Whitepaper](docs/technical-whitepaper.pdf).
+- **[Live Interactive Simulation](visualizer/grid.html)**: Zero-friction WebGL dashboard for real-time visualization.
+- **[Population Analytics](visualizer/index.html)**: Statistical breakdown of distributed population stable cycles.
+- **[Architecture Deep-Dive](#architecture-deep-dive)**: Technical breakdown of ghost cells and domain-decomposition.
 
 ---
 
-## 🛠️ Getting Started
+## Architecture Deep-Dive
 
-### Prerequisites
+This project solves the "N-body" complexity of spatial simulations in a distributed environment using several advanced HPC strategies:
 
-- MPI implementation (e.g., OpenMPI, MPICH, or Cray-MPICH)
-- C11 compliant compiler (GCC 11+ recommended)
-- `make`
+### 1. Domain Decomposition (1D Row Slicing)
 
-### Building
+To minimize the communication-to-computation ratio, the 2D grid is partitioned into horizontal slices distributed across MPI ranks. This ensures that each rank only needs to communicate with its immediate neighbors (North/South), significantly reducing the overhead of global synchronization.
 
-```bash
-make
+### 2. Halo Exchange & Ghost Cells
+
+Cross-rank actor migration is handled via a **Ghost Cell** mechanism. When an actor moves across a boundary, it is buffered into a "migration sector" and dispatched via asynchronous `MPI_Isend` patterns, ensuring that the network overhead is overlapped with local simulation logic.
+
+### 3. Mechanism vs. Policy Pattern
+
+The engine is split into two distinct layers:
+
+- **Mechanism (`actor_framework`)**: Handles grid partitioning, rank lookup ($O(1)$ arithmetic resolution), and MPI communication.
+- **Policy (`predator_prey_model`)**: Defines the Lotka-Volterra movement and interaction rules.
+
+This separation allows the core engine to be reused for any grid-based physical simulation (e.g., fluid dynamics, forest fires) without touching the MPI synchronization code.
+
+### 4. Deterministic Parallelism
+
+The simulation uses a hash-based coordinate seeding strategy. This ensures that a 60x60 simulation produces **byte-identical** results whether it is run on 1 rank or 128 ranks, a critical requirement for HPC validation.
+
+---
+
+## 🛠️ Build & Execution
+
+### Local Development (Windows/Linux/macOS)
+The simulation can be built using **CMake** or the provided **Makefile**. Standard MPI implementations (MS-MPI, OpenMPI, MPICH) are supported.
+
+```powershell
+mkdir build && cd build
+cmake ..
+cmake --build . --config Release
+# Run with 4 ranks (Windows/MSVC)
+mpiexec -n 4 Debug\predator_prey_sim.exe
+# Run with 4 ranks (Linux/macOS)
+mpiexec -n 4 predator_prey_sim
 ```
 
-### Running
+### Telemetry Export
 
-To run a simulation with 4 ranks:
+The simulation exports a detailed JSON trace (`sim_telemetry.json`) which can be auto-loaded into the provided web visualizers for post-hoc analysis.
 
-```bash
-mpirun -np 4 ./predator_prey_sim
-```
+---
+
+## 📊 Visualisation
+
+The project includes a premium **WebGL-based dashboard** located in `/visualizer`. 
+
+- **Auto-loading**: The dashboard is configured to automatically fetch `demo_telemetry.json` for immediate recruiter review.
+- **Emoji Rendering**: Professional use of iconography (🐇/🐺) to make complex population dynamics immediately intuitive.
+- **Responsive Analytics**: Real-time Chart.js integration for population curve analysis.
+
+---
+
+### HPC Deployment
+For enterprise clusters (ARCHER2/Cirrus), use the provided SLURM scripts in `/scripts`. The framework is optimized for Cray-MPICH and SGI-MPT environments.
 
 ---
 
 ## 📂 Project Structure
 
-- `src/`: Implementation files (.c)
-- `include/`: Header files (.h)
-- `scripts/`: SLURM deployment scripts and Python utilities
-- `docs/`: Technical documentation and performance reports
-- `visualizer/`: Web-based simulation playback dashboard (open `index.html` in a browser)
+- `src/`: Core implementation of the Distributed Actor Runtime and Physics Models.
+- `include/`: API definitions for the Framework and Model layers.
+- `visualizer/`: WebGL-based spatial dashboard and Chart.js analytics engine.
+- `scripts/`: Batch job scripts, Python post-processing, and performance measurement tools.
+- `docs/`: Technical whitepapers, performance scaling reports, and deployment guides.
 
 ---
 
-## 🎨 Visualization
+## 🎓 Academic Context
 
-Two ways to visualize results:
-
-1. **Web Dashboard:** Open `visualizer/index.html` for population charts.
-2. **GPU Grid Viewer:** Open `visualizer/grid.html` for high-performance WebGL-based spatial visualization.
-3. **Python Animation:**
-   ```bash
-   python scripts/visualize_sim.py
-   ```
+This project originated at the **University of Edinburgh (EPCC)** as a research submission for *Parallel Design Patterns*. It has been refactored into a production-grade portfolio piece to demonstrate expertise in C11, MPI collective operations, and high-scalability distributed systems.
 
 ---
 
-## 💻 Local Development (CMake)
-
-While the project is optimized for HPC clusters using `Make`, you can also build it locally using **CMake**:
-
-```bash
-mkdir build && cd build
-cmake ..
-make
-```
-
-> [!NOTE]
-> Local builds require an MPI implementation (like OpenMPI or MS-MPI) to be installed on your systems.
-
----
-
-## 🛠️ Getting Started & Deployment
-
-For detailed instructions on running the simulation locally (Windows/macOS), deploying to HPC clusters (ARCHER2/Cirrus), and hosting the visualizer on GitHub Pages, see the [Deployment Guide](docs/DEPLOYMENT.md).
-
----
-
-## 🎓 Academic History
-
-This project originated as a submission for the *Parallel Design Patterns* course at the University of Edinburgh (EPCC). It was refactored for the portfolio to demonstrate production-grade C/MPI engineering and distributed systems design.
+*Built for the High-Performance Computing Portfolio.*

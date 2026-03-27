@@ -15,12 +15,12 @@ int main(int argc, char **argv) {
   MPI_Init(&argc, &argv);
 
   SimulationConfig cfg;
-  cfg.gridSize = 20;
+  cfg.gridSize = 60;
   cfg.maxPerCell = 100;
-  cfg.initialPrey = 400;
-  cfg.initialPredators = 100;
+  cfg.initialPrey = 2000;
+  cfg.initialPredators = 500;
   cfg.stepsPerDay = 50;
-  cfg.days = 20;
+  cfg.days = 30;
 
   cfg.alpha = 0.06; /* prey birth rate */
   cfg.beta = 0.01;  /* predation rate */
