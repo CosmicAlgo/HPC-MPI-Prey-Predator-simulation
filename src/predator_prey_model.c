@@ -70,15 +70,17 @@ void pp_export_telemetry(PredatorPreySimulation *sim, int day, FILE *fp) {
 
     int totalCells = sim->cfg.gridSize * sim->cfg.gridSize;
     for (int i = 0; i < totalCells; i++) {
-        /* Export as [preyCount, predCount] pairs to save space */
-        fprintf(fp, "        [%d, %d]%s\n",
-                sim->localPreyCounts[i], /* Wait, this is local! */
-                sim->localPredCounts[i],
-                (i == totalCells - 1) ? "" : ",");
+        /* Export as [preyCount, predCount] pairs to save space.
+           We only show cells that have actors to keep the JSON manageable. */
+        if (sim->localPreyCounts[i] > 0 || sim->localPredCounts[i] > 0) {
+            fprintf(fp, "        {\"idx\": %d, \"prey\": %d, \"pred\": %d}%s\n",
+                    i, sim->localPreyCounts[i], sim->localPredCounts[i],
+                    (i == totalCells - 1) ? "" : ",");
+        } else if (i == totalCells - 1) {
+            /* Ensure the last element doesn't have a trailing comma even if empty */
+            fprintf(fp, "        null\n");
+        }
     }
-    /* NOTE: In a real distributed run, we'd need an Allgather here
-       to get the full grid. For now, this placeholder assumes we
-       gather to rank 0 for the visualization dump. */
 
     fprintf(fp, "      ]\n");
     fprintf(fp, "    }%s\n", (day == sim->cfg.days - 1) ? "" : ",");
@@ -106,14 +108,13 @@ void pp_run(PredatorPreySimulation *sim) {
 
         if (sim->runtime.rank == 0) {
             printf("%d,%d,%d\n", day, globalPrey, globalPred);
-            /* For the visualizer, we'd ideally gather the full cell-by-cell
-               counts here. For now, we'll keep the CSV output as the primary data
-               and add a placeholder for spatial telemetry. */
-             if (telemetryFp) {
-                 /* Simplified telemetry: just the totals per day for the chart */
-                 fprintf(telemetryFp, "    {\"day\": %d, \"prey\": %d, \"predators\": %d}%s\n",
-                         day, globalPrey, globalPred, (day == sim->cfg.days - 1) ? "" : ",");
-             }
+        }
+
+        /* Gather detailed occupancy for the visualizer */
+        pp_sync_detailed_occupancy(sim);
+
+        if (sim->runtime.rank == 0 && telemetryFp) {
+            pp_export_telemetry(sim, day, telemetryFp);
         }
 
         /* If both species are extinct, broadcast to all ranks and stop. */

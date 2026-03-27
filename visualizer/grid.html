@@ -105,25 +105,58 @@
             if (!simData) return;
             const day = simData.days[dayIndex];
             dayLabel.innerText = `Day ${dayIndex}`;
-            stats.innerText = `Grid Size: ${simData.gridSize}x${simData.gridSize} | Prey: ${day.prey || '-'} | Predators: ${day.predators || '-'}`;
+
+            // Calculate totals for stats if not present (backwards compatibility)
+            let totalPrey = day.prey || 0;
+            let totalPred = day.predators || 0;
+            
+            // Map grid data
+            const gridMap = new Map();
+            if (day.grid) {
+                day.grid.forEach(cell => {
+                    if (cell) {
+                        gridMap.set(cell.idx, cell);
+                        if (!day.prey) totalPrey += cell.prey;
+                        if (!day.predators) totalPred += cell.pred;
+                    }
+                });
+            }
+
+            stats.innerText = `Grid Size: ${simData.gridSize}x${simData.gridSize} | Prey: ${totalPrey} | Predators: ${totalPred}`;
 
             const vertices = [];
             const size = simData.gridSize;
             const cellSize = 2.0 / size;
 
-            // This is a simple grid render. In a real GPU viz, we'd use instances or textures.
-            // For a 100x100 grid, this is fine.
             for (let y = 0; y < size; y++) {
                 for (let x = 0; x < size; x++) {
                     const idx = y * size + x;
+                    const cell = gridMap.get(idx);
+                    
                     const xPos = -1.0 + (x * cellSize);
                     const yPos = 1.0 - (y * cellSize);
                     
-                    // Color based on population density (placeholder if grid data is present)
-                    // If no grid data, we just show a placeholder grid
-                    let r = 0.1, g = 0.15, b = 0.25;
+                    // Default background
+                    let r = 0.08, g = 0.1, b = 0.15;
                     
-                    // Draw square as two triangles
+                    if (cell) {
+                        // Blend color based on ratios
+                        // Prey = Greenish-Blue (#38bdf8), Predator = Reddish (#ef4444)
+                        const total = cell.prey + cell.pred;
+                        const preyRatio = cell.prey / total;
+                        const predRatio = cell.pred / total;
+                        
+                        r = (preyRatio * 0.22) + (predRatio * 0.94);
+                        g = (preyRatio * 0.74) + (predRatio * 0.27);
+                        b = (preyRatio * 0.97) + (predRatio * 0.27);
+                        
+                        // Boost brightness for density
+                        const intensity = Math.min(1.0, 0.4 + (total / 50.0));
+                        r *= intensity;
+                        g *= intensity;
+                        b *= intensity;
+                    }
+
                     const addRect = (x, y, w, h, cr, cg, cb) => {
                         vertices.push(x, y, cr, cg, cb, 1.0);
                         vertices.push(x + w, y, cr, cg, cb, 1.0);
@@ -133,7 +166,7 @@
                         vertices.push(x + w, y - h, cr, cg, cb, 1.0);
                     };
 
-                    addRect(xPos, yPos, cellSize * 0.95, cellSize * 0.95, r, g, b);
+                    addRect(xPos, yPos, cellSize * 0.92, cellSize * 0.92, r, g, b);
                 }
             }
 
