@@ -219,6 +219,20 @@
                 </div>
 
                 <div class="panel-section">
+                    <div class="section-title">Population Legend</div>
+                    <div class="stat-grid" style="grid-template-columns: 1fr; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: #94a3b8;">
+                            <div style="width: 12px; height: 12px; background: #10b981; border-radius: 2px;"></div>
+                            <span>PREY (Emerald Boxes)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: #94a3b8;">
+                            <div style="width: 12px; height: 12px; background: #f43f5e; border-radius: 2px;"></div>
+                            <span>PREDATOR (Rose Boxes)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
                     <div class="section-title">MPI Domain Decomposition</div>
                     <div id="rankLegend" class="partition-map"></div>
                     <div style="font-size: 0.65rem; color: var(--muted); margin-top: 10px; line-height: 1.4;">
@@ -230,7 +244,7 @@
 
         <div class="viewport">
             <canvas id="canvas"></canvas>
-            <div id="gpuInfo" class="overlay-label">RENDER: WEBGL_2D_EMOJI | LATENCY: <span id="ms">0</span>ms</div>
+            <div id="gpuInfo" class="overlay-label">RENDER: WEBGL_2D_SOLID_BOX | LATENCY: <span id="ms">0</span>ms</div>
         </div>
 
         <div class="tech-sidebar">
@@ -367,18 +381,15 @@ MPI_Alltoallv(send_buf, send_counts,
                     }
 
                     if (cell) {
+                        ctx.globalAlpha = 0.9;
                         if (cell.pred > 0) {
-                            ctx.font = `${emojiSize}px serif`;
-                            ctx.fillText('🐺', drawX + cellW/2, drawY + cellH/2);
+                            ctx.fillStyle = '#f43f5e'; // Rose-Red
+                            ctx.fillRect(drawX + 0.5, drawY + 0.5, cellW - 1, cellH - 1);
                         } else if (cell.prey > 0) {
-                            if (cellW < 8) {
-                                ctx.fillStyle = '#4ade80';
-                                ctx.fillRect(drawX + 0.5, drawY + 0.5, cellW - 1, cellH - 1);
-                            } else {
-                                ctx.font = `${emojiSize * 0.8}px serif`;
-                                ctx.fillText('🐇', drawX + cellW/2, drawY + cellH/2);
-                            }
+                            ctx.fillStyle = '#10b981'; // Emerald-Green
+                            ctx.fillRect(drawX + 0.5, drawY + 0.5, cellW - 1, cellH - 1);
                         }
+                        ctx.globalAlpha = 1.0;
                     }
                 }
             }

@@ -205,8 +205,66 @@
     </style>
 </head>
 <body>
-    <div class="footer">
-        Built for Research & Development | High-Performance Computing Portfolio
-    </div>
+    <section class="hero">
+        <div class="hero-glass">
+            <span class="badge">Distributed Systems Research</span>
+            <h1>High-Performance <span>Actor Framework</span></h1>
+            <p>
+                A high-scalability C/MPI engine implementing the Mechanism vs. Policy design pattern for large-scale physical simulations.
+            </p>
+            <div class="btn-group">
+                <a href="visualizer/grid.html" class="btn btn-primary">
+                    Launch Live Dashboard
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                </a>
+                <a href="#architecture" class="btn btn-secondary">Review Architecture</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="architecture" class="section">
+        <div class="section-title">
+            <span class="badge" style="border:none; background:transparent;">Technical Deep-Dive</span>
+            <h2>Distributed HPC Engineering</h2>
+            <p style="color:#94a3b8; max-width:600px; margin:0 auto;">Solving the data locality and synchronization bottlenecks in massively parallel clusters.</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>01. Domain Decomposition</h3>
+                <p>
+                    The computational volume is partitioned via <span class="code-pill">1D Row-Slicing</span> to ensure optimal cache locality. This strategy minimizes the surface-to-volume ratio, significantly reducing MPI overhead during halo exchanges.
+                </p>
+            </div>
+            <div class="card">
+                <h3>02. Halo Exchange (Ghost Cells)</h3>
+                <p>
+                    Actor migration and interaction across rank boundaries are handled via asynchronous <span class="code-pill">MPI_Isend</span> patterns. This "Ghost Cell" architecture abstracts away the network layer from the simulation logic.
+                </p>
+            </div>
+            <div class="card">
+                <h3>03. Mechanism vs Policy</h3>
+                <p>
+                    A strict separation between the <span class="highlight">Distributed Runtime</span> (Mechanism) and the <span class="highlight">Lotka-Volterra Physics</span> (Policy). This modularity allows the core engine to be reused for any grid-based physical simulation.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>&copy; 2026 HPC Portfolio | ARCHER2 & Cirrus Validated Distributed Engine</p>
+    </footer>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
 </body>
 </html>
